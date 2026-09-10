@@ -24,7 +24,7 @@ else
 fi
 
 # --- OS BADGE DETECTION ---
-OS_BADGE="%F{150}[ Mint]%f"
+OS_BADGE="%F{197}[ Debian]%f"
 
 # Custom Prompt Hijau Mint (Bento Style)
 PROMPT='
@@ -118,7 +118,7 @@ if [[ -o interactive ]]; then
 fi
 
 # Added by Antigravity CLI installer
-export PATH="/home/pixy/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
