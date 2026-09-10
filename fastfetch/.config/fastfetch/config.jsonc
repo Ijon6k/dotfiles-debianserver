@@ -1,0 +1,61 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "source": "linuxmint_small",
+        "type": "small",
+        "padding": {
+            "top": 2,
+            "left": 3
+        },
+        "color": {
+            "1": "green",
+            "2": "white"
+        }
+    },
+    "display": {
+        "separator": " ➜ ",
+        "color": {
+            "separator": "white"
+        }
+    },
+    "modules": [
+        "title",
+        {
+            "type": "separator",
+            "string": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        },
+        { "type": "os", "key": "╭󰣛 OS      ", "keyColor": "green" },
+        { "type": "kernel", "key": "├󰒋 Kernel  ", "keyColor": "green" },
+        { "type": "packages", "key": "├󰏖 PKGs    ", "keyColor": "green" },
+        { "type": "shell", "key": "├󱆃 Shell   ", "keyColor": "green" },
+        { "type": "uptime", "key": "╰󰅐 Uptime  ", "keyColor": "green" },
+        "break",
+
+        { "type": "host", "key": "╭󰌢 Host    ", "keyColor": "bright_green", "format": "HP Laptop 15-fd0xxx" },
+        { "type": "cpu", "key": "├󰻠 CPU      ", "keyColor": "bright_green" },
+        { "type": "gpu", "key": "├󰍛 GPU      ", "keyColor": "bright_green" },
+        { "type": "memory", "key": "├󰑭 RAM      ", "keyColor": "bright_green" },
+        { "type": "battery", "key": "├󰂐 Battery ", "keyColor": "bright_green" },
+        { 
+            "type": "disk", 
+            "key": "├󰋊 Disk     ", 
+            "keyColor": "bright_green", 
+            "folders": "/", 
+            "format": "{1} / {2} ({3})" 
+        },
+        { "type": "localip", "key": "╰󰩟 IP      ", "keyColor": "bright_green" },
+        "break",
+
+        { "type": "display", "key": "╭󰍹 Screen  ", "keyColor": "green" },
+        { "type": "wm", "key": "├󱂬 Desktop ", "keyColor": "green" },
+        { "type": "terminal", "key": "╰󰆍 Terminal", "keyColor": "green" },
+        "break",
+
+        {
+            "type": "colors",
+            "symbol": "circle",
+            "paddingLeft": 3,
+            "block": { "range": [1, 6] }
+        }
+    ]
+}
