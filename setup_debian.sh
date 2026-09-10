@@ -3,8 +3,17 @@ set -e
 
 echo "Memulai instalasi Home Server Debian..."
 
-# Update dan Upgrade system
+# Update dan Upgrade system awal
 sudo apt update && sudo apt upgrade -y
+
+# Pastikan git sudah terinstal untuk proses clone
+sudo apt install -y git
+
+# Clone repository jika belum ada
+if [ ! -d "$HOME/dotfiles" ]; then
+    echo "Cloning dotfiles repository..."
+    git clone https://github.com/Ijon6k/dotfiles-debianserver.git "$HOME/dotfiles"
+fi
 
 # Instal dependencies utama dari APT
 echo "Menginstal paket esensial..."
