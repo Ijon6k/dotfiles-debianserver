@@ -135,8 +135,8 @@ if ! command -v tailscale >/dev/null 2>&1; then
 fi
 sudo systemctl enable --now tailscaled
 
-# Step 8: Laptop Server Optimizations (Lid Close Ignore, Anti-Sleep, Battery Threshold)
-echo -e "\n${YELLOW}[8/11] Applying Laptop Server Optimizations (Lid Close Ignore & Anti-Sleep)...${NC}"
+# Step 8: Laptop Server Optimizations (Lid Close Ignore, Anti-Sleep, Debloat & RAM/SSD)
+echo -e "\n${YELLOW}[8/11] Applying Laptop Server Optimizations & DietPi-style Debloat...${NC}"
 sudo mkdir -p /etc/systemd/logind.conf.d
 sudo tee /etc/systemd/logind.conf.d/lid.conf > /dev/null << 'EOF'
 [Login]
@@ -149,18 +149,77 @@ sudo systemctl restart systemd-logind || true
 # Mask sleep and suspend targets so the server never sleeps
 sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
 
-# Step 9: Additional CLI Tools (Lazydocker, Antigravity CLI, UV, Mise, Dokploy)
+# Debloat unused desktop/hardware services safely
+for svc in bluetooth.service cups.service ModemManager.service rsyslog.service; do
+    if systemctl list-unit-files | grep -q "^$svc"; then
+        sudo systemctl disable --now "$svc" 2>/dev/null || true
+    fi
+done
+
+# Purge bloatware packages often included by Debian standard utilities (safe for headless server)
+sudo apt purge -y \
+    man-db info doc-debian installation-report reportbug \
+    popularity-contest apt-listchanges rsyslog exim4* \
+    dictionaries-common ispell wamerican \
+    avahi-daemon rpcbind nfs-common 2>/dev/null || true
+sudo apt autoremove --purge -y
+sudo apt clean
+
+# Reduce virtual consoles to 2 (tty1-tty2)
+sudo tee /etc/systemd/logind.conf.d/tty.conf > /dev/null << 'EOF'
+[Login]
+NAutoVTs=2
+ReserveVT=2
+EOF
+
+# Limit systemd journal size to save disk/SSD wear
+sudo mkdir -p /etc/systemd/journald.conf.d
+sudo tee /etc/systemd/journald.conf.d/size.conf > /dev/null << 'EOF'
+[Journal]
+SystemMaxUse=50M
+RuntimeMaxUse=30M
+EOF
+sudo systemctl restart systemd-journald || true
+
+# Prefer RAM over swap (lower swappiness)
+echo "vm.swappiness=10" | sudo tee /etc/sysctl.d/99-swappiness.conf > /dev/null
+sudo sysctl -p /etc/sysctl.d/99-swappiness.conf >/dev/null 2>&1 || true
+
+# Setup ZRAM 1:1 (compressed RAM swap)
+echo "  -> Configuring ZRAM (1:1 with zstd)..."
+sudo apt install -y systemd-zram-generator
+sudo tee /etc/systemd/zram-generator.conf > /dev/null << 'EOF'
+[zram0]
+zram-size = ram
+compression-algorithm = zstd
+EOF
+sudo systemctl daemon-reload
+sudo systemctl start /dev/zram0 2>/dev/null || true
+
+# Battery Charge Threshold (80% max to prevent battery swelling 24/7)
+if [ -f /sys/class/power_supply/BAT0/charge_control_end_threshold ]; then
+    echo "  -> Setting Battery Charge Threshold to 80%..."
+    sudo tee /etc/systemd/system/battery-threshold.service > /dev/null << 'EOF'
+[Unit]
+Description=Set battery charge threshold to 80%
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo 80 > /sys/class/power_supply/BAT0/charge_control_end_threshold'
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    sudo systemctl enable --now battery-threshold.service 2>/dev/null || true
+fi
+
+# Step 9: Additional CLI Tools (Lazydocker, UV, Mise, Dokploy)
 echo -e "\n${YELLOW}[9/11] Installing developer utilities & deployment platforms...${NC}"
 
 # Lazydocker
 echo -e "  -> Installing Lazydocker..."
 curl -fsSL https://raw.githubusercontent.com/jesseduffield/lazydocker/master/scripts/install_update_linux.sh | sudo DIR="/usr/local/bin" bash
-
-# Antigravity CLI
-if ! command -v agy >/dev/null 2>&1; then
-    echo -e "  -> Installing Antigravity CLI..."
-    curl -fsSL https://antigravity.google/cli/install.sh | bash
-fi
 
 # uv (Python package manager)
 echo -e "  -> Installing uv..."
@@ -169,10 +228,6 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 # mise (polyglot runtime manager)
 echo -e "  -> Installing mise..."
 curl -fsSL https://mise.run | sh
-
-# Dokploy
-echo -e "  -> Installing Dokploy platform..."
-curl -sSL https://dokploy.com/install.sh | sudo sh
 
 # Step 10: Finalizing Shell & Dotfiles Symlinks via GNU Stow
 echo -e "\n${YELLOW}[10/11] Applying Dotfiles with GNU Stow and setting default shell...${NC}"
@@ -255,7 +310,6 @@ else
     printf "  %-36s ${RED}[FAILED]${NC} (NVM not found)\n" "Node Version Manager (NVM)"
     FAILED_CHECKS=$((FAILED_CHECKS + 1))
 fi
-check_cmd "Antigravity CLI" "agy"
 
 echo ""
 echo -e "${BOLD}--- [4/6] Infrastructure & Container Services ---${NC}"
@@ -266,7 +320,6 @@ check_service "Tailscale Daemon" "tailscaled"
 check_cmd "Lazydocker TUI" "lazydocker" "version"
 check_service "Cockpit Socket" "cockpit.socket"
 check_port "Cockpit Web Console" "9090"
-check_port "Dokploy Platform" "3000"
 
 echo ""
 echo -e "${BOLD}--- [5/6] Laptop Server & Power Optimizations ---${NC}"
@@ -299,7 +352,6 @@ if [ "$FAILED_CHECKS" -eq 0 ]; then
     echo ""
     echo -e "${BOLD}Service Dashboard & Access Information:${NC}"
     echo -e "  * Cockpit Web UI:     https://<your-server-ip>:9090 (HTTPS required)"
-    echo -e "  * Dokploy Platform:   http://<your-server-ip>:3000"
     echo -e "  * Tailscale Status:   Run 'sudo tailscale up' to authenticate"
     echo -e "  * Laptop Lid Action:  Ignore (safe to close and run headless)"
     echo -e "  * Active Shell:       ZSH with Oh-My-Zsh & plugins"
