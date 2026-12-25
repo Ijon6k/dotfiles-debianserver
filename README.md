@@ -1,25 +1,91 @@
 # My Debian Home Server Dotfiles
 
-This is the personal configuration and setup script I usually use for my Debian-based home servers. It automates all the boring setup so I can spin up a fresh server and get straight to work.
+Personal configuration and automated setup script for Debian-based home servers (optimized for laptops/low-RAM machines).
 
-## One-Click Install
+---
 
-To set everything up, just run this command on a fresh Debian instance:
+## 0. Fresh Debian Minimal Checklist (Before Running the Script)
+
+> **User vs Root:** Always log in and run this script as a **regular user** (e.g. `<USER>`) with `sudo` privileges — **not** as `root`. Tools like Zsh, Oh-My-Zsh, Stow, NVM, and `uv` are installed into `$HOME`.
+
+### A. Connect to Network (If Using Wi-Fi)
+
+Debian `netinst` minimal (without a Desktop Environment) often leaves Wi-Fi `DOWN` after reboot. Run these as `root` (`su -`):
+
+1. **Find your Wi-Fi interface name** (usually starts with `wl...`, e.g. `wlp2s0`):
+   ```bash
+   ip -br a
+   ```
+2. **Connect quickly to Wi-Fi:**
+   ```bash
+   wpa_passphrase "WIFI_SSID" "WIFI_PASSWORD" > /etc/wpa.conf
+   wpa_supplicant -B -i wlp2s0 -c /etc/wpa.conf
+   dhclient wlp2s0 || dhcpcd wlp2s0
+   ```
+   *(If `wpa_passphrase` is not found, plug in LAN or Android USB Tethering temporarily and run `apt update && apt install -y wpasupplicant` or `network-manager`.)*
+
+### B. Check Local IP Address (Wi-Fi or LAN)
+
+- **Quickest way (works for both LAN and Wi-Fi):**
+  ```bash
+  hostname -I
+  ```
+- **Detailed per-interface:**
+  ```bash
+  ip -br a
+  ```
+  - **LAN:** look at `eth0` or `enp...`
+  - **Wi-Fi:** look at `wlp...` or `wlan0`
+
+### C. Enable `sudo` & `openssh-server`
+
+If you set a `root` password during Debian install, `sudo` is not configured for your user yet. Run as `root` (`su -`):
+
+```bash
+apt update && apt install -y sudo openssh-server curl
+usermod -aG sudo <USER>
+```
+*(Replace `<USER>` with your username. `usermod -aG sudo` appends your user to the `sudo` group.)*
+
+### D. Connect via SSH from Windows (PowerShell)
+
+1. **If you reinstalled Debian and get `REMOTE HOST IDENTIFICATION HAS CHANGED!`:**
+   ```powershell
+   ssh-keygen -R <SERVER_IP>
+   ```
+2. **(Optional) Copy your Windows SSH key** so you don't need a password:
+   ```powershell
+   ssh-keygen -t ed25519
+   type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh <USER>@<SERVER_IP> "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+   ```
+   *(Note: Use the same public key for your user; you don't need a separate key for `root`.)*
+3. **Log in as your regular user:**
+   ```powershell
+   ssh <USER>@<SERVER_IP>
+   ```
+
+---
+
+## 1. One-Click Install
+
+Once logged in via SSH as your regular user (`<USER>`), run:
 
 ```bash
 curl -sL https://raw.githubusercontent.com/Ijon6k/dotfiles-debianserver/main/setup_debian.sh | bash
 ```
 
-## What gets installed?
+## 2. What Gets Installed?
 
-Running the script will automatically install and configure my usual environment:
+- **Core Services:** Docker, Podman (with user socket), Tailscale, and Cockpit (Port `9090`).
+- **CLI Tools:** `uv`, `mise`, `nvm`, and `lazydocker`.
+- **Shell & Dotfiles:** Zsh with Oh-My-Zsh, custom aliases, plugins (`zsh-autosuggestions`, `fzf-tab`, `syntax-highlighting`), `tmux`, and `fastfetch` via GNU Stow.
+- **Daily Utilities:** `fzf`, `micro`, `lf`, `zoxide`, `btop`, `nmap`, `glow`, and `fastfetch`.
+- **Laptop & DietPi-style Optimizations:**
+  - `HandleLidSwitch=ignore` + masked sleep/suspend targets (safe to close the lid 24/7).
+  - Disables unused services (`bluetooth`, `cups`, `ModemManager`) if present.
+  - Caps `systemd-journald` logs to 50MB and sets `vm.swappiness=10`.
 
-- **Core Services:** Docker (rootless), Podman (with user socket), Tailscale, Cockpit (Port 9090), and Dokploy.
-- **CLI Tools:** Antigravity CLI, uv, mise, nvm, and Lazydocker.
-- **My Shell:** ZSH with Oh-My-Zsh, my custom aliases, and plugins (zsh-autosuggestions, fzf-tab, syntax-highlighting).
-- **Daily Utilities:** fzf, micro, lf, zoxide, btop, nmap, glow, and fastfetch.
+## 3. After Installation
 
-## After Installation
-
-1. Log out and log back in to apply the ZSH shell and Docker group permissions.
-2. Run `sudo tailscale up` to connect the server to the Tailscale network.
+1. Log out and log back in (`exit`, then SSH again) to apply Zsh and Docker group permissions.
+2. Run `sudo tailscale up` to connect the server to Tailscale.
