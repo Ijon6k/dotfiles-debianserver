@@ -36,7 +36,8 @@ fi
 echo -e "\n${YELLOW}[4/11] Installing essential system packages and clipboard utilities...${NC}"
 sudo apt install -y \
     curl wget git stow zsh tmux htop fzf nmap btop unzip lsof ssh \
-    gpg ca-certificates xclip xsel wl-clipboard
+    gpg ca-certificates xclip xsel wl-clipboard network-manager \
+    earlyoom ncdu unattended-upgrades
 
 # Step 5: Install terminal utilities & editors (Micro, LF, Zoxide, Glow, Fastfetch, Bottom)
 echo -e "\n${YELLOW}[5/11] Installing standalone CLI tools and editors...${NC}"
@@ -195,6 +196,7 @@ compression-algorithm = zstd
 EOF
 sudo systemctl daemon-reload
 sudo systemctl start /dev/zram0 2>/dev/null || true
+sudo systemctl enable --now earlyoom 2>/dev/null || true
 
 # Battery Charge Threshold (80% max to prevent battery swelling 24/7)
 if [ -f /sys/class/power_supply/BAT0/charge_control_end_threshold ]; then

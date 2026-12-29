@@ -16,13 +16,19 @@ Debian `netinst` minimal (without a Desktop Environment) often leaves Wi-Fi `DOW
    ```bash
    ip -br a
    ```
-2. **Connect quickly to Wi-Fi:**
+2. **Connect permanently to Wi-Fi** (so it auto-connects on every reboot):
    ```bash
    wpa_passphrase "WIFI_SSID" "WIFI_PASSWORD" > /etc/wpa.conf
-   wpa_supplicant -B -i wlp2s0 -c /etc/wpa.conf
-   dhclient wlp2s0 || dhcpcd wlp2s0
+   chmod 600 /etc/wpa.conf
+   cat <<EOF >> /etc/network/interfaces
+
+   allow-hotplug wlp2s0
+   iface wlp2s0 inet dhcp
+       wpa-conf /etc/wpa.conf
+   EOF
+   ifup wlp2s0
    ```
-   *(If `wpa_passphrase` is not found, plug in LAN or Android USB Tethering temporarily and run `apt update && apt install -y wpasupplicant` or `network-manager`.)*
+   *(Replace `wlp2s0` with your interface name from `ip -br a`. If `wpa_passphrase` is not found, plug in LAN or Android USB Tethering temporarily and run `apt update && apt install -y wpasupplicant` or `network-manager`.)*
 
 ### B. Check Local IP Address (Wi-Fi or LAN)
 
@@ -89,3 +95,11 @@ curl -sL https://raw.githubusercontent.com/Ijon6k/dotfiles-debianserver/main/set
 
 1. Log out and log back in (`exit`, then SSH again) to apply Zsh and Docker group permissions.
 2. Run `sudo tailscale up` to connect the server to Tailscale.
+
+### Basic Wi-Fi Management (`NetworkManager`)
+
+Once `setup_debian.sh` finishes, `network-manager` is installed. You can manage Wi-Fi easily with:
+- **Interactive TUI (easiest):** `sudo nmtui`
+- **List available Wi-Fi:** `nmcli device wifi list`
+- **Connect via CLI:** `sudo nmcli device wifi connect "WIFI_SSID" password "WIFI_PASSWORD"`
+- **Check connection status:** `nmcli device status`
