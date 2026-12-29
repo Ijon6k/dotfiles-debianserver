@@ -124,7 +124,7 @@ curl -sL https://raw.githubusercontent.com/Ijon6k/dotfiles-debianserver/main/doc
 
 `cloudflared` is installed from the official Cloudflare APT repository, so it updates automatically with `sudo apt upgrade`.
 
-1. Open [Cloudflare Zero Trust Dashboard](https://one.dash.cloudflare.com)
+1. Open [Cloudflare Tunnels Dashboard](https://one.dash.cloudflare.com/?to=/:account/networks/tunnels) *(auto-redirects to your account's Tunnels page)*
 2. Go to **Networks** → **Tunnels** → **Create a tunnel** → choose **Cloudflared**.
 3. Give it a name (e.g. `myserver`), then select **Debian** (`amd64`).
 4. Copy the tunnel token from the command shown in the dashboard and run it on your server:
