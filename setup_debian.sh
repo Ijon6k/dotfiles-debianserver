@@ -106,6 +106,8 @@ ZSH_CUSTOM=${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}
 [ ! -d "$ZSH_CUSTOM/plugins/zsh-autosuggestions" ] && git clone https://github.com/zsh-users/zsh-autosuggestions "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
 [ ! -d "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting" ] && git clone https://github.com/zsh-users/zsh-syntax-highlighting.git "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
 [ ! -d "$ZSH_CUSTOM/plugins/fzf-tab" ] && git clone https://github.com/Aloxaf/fzf-tab "$ZSH_CUSTOM/plugins/fzf-tab"
+chmod -R g-w,o-w "$ZSH_CUSTOM/plugins" 2>/dev/null || true
+chown -R "$USER:$USER" "$ZSH_CUSTOM/plugins" 2>/dev/null || true
 
 # Step 7: Core Infrastructure & Services (Docker, Podman, Cockpit, Tailscale)
 echo -e "\n${YELLOW}[7/11] Setting up infrastructure & container services...${NC}"
