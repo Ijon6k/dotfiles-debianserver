@@ -90,7 +90,7 @@ curl -sL https://raw.githubusercontent.com/Ijon6k/dotfiles-debianserver/main/set
 
 ## 2. What Gets Installed?
 
-- **Core Services:** Docker, Podman (with user socket), Tailscale, and Cockpit (Port `9090`).
+- **Core Services:** Docker, Podman (with user socket), Tailscale, Cloudflared (APT repo), and Cockpit (Port `9090`).
 - **CLI Tools:** `uv`, `mise`, `nvm`, and `lazydocker`.
 - **Shell & Dotfiles:** Zsh with Oh-My-Zsh, custom aliases, plugins (`zsh-autosuggestions`, `fzf-tab`, `syntax-highlighting`), `tmux`, and `fastfetch` via GNU Stow.
 - **Daily Utilities:** `fzf`, `micro`, `lf`, `zoxide`, `btop`, `nmap`, `glow`, and `fastfetch`.
@@ -111,3 +111,30 @@ Once `setup_debian.sh` finishes, `network-manager` is installed. You can manage 
 - **List available Wi-Fi:** `nmcli device wifi list`
 - **Connect via CLI:** `sudo nmcli device wifi connect "WIFI_SSID" password "WIFI_PASSWORD"`
 - **Check connection status:** `nmcli device status`
+
+### Health Check (`doctor.sh`)
+
+To verify your server anytime without re-running `apt upgrade`:
+
+```bash
+curl -sL https://raw.githubusercontent.com/Ijon6k/dotfiles-debianserver/main/doctor.sh | bash
+```
+
+### Cloudflare Tunnel (`cloudflared`)
+
+`cloudflared` is installed from the official Cloudflare APT repository, so it updates automatically with `sudo apt upgrade`.
+
+1. Open [Cloudflare Zero Trust Dashboard](https://one.dash.cloudflare.com)
+2. Go to **Networks** → **Tunnels** → **Create a tunnel** → choose **Cloudflared**.
+3. Give it a name (e.g. `myserver`), then select **Debian** (`amd64`).
+4. Copy the tunnel token from the command shown in the dashboard and run it on your server:
+   ```bash
+   sudo cloudflared service install <YOUR_TUNNEL_TOKEN>
+   ```
+5. In the dashboard **Public Hostname** tab, point your domain (e.g. `app.yourdomain.com`) to your local service (e.g. `http://localhost:9090` for Cockpit or your Docker app port).
+
+**Useful `cloudflared` commands:**
+- **Check status:** `sudo systemctl status cloudflared`
+- **View logs:** `sudo journalctl -u cloudflared -f`
+- **Restart tunnel:** `sudo systemctl restart cloudflared`
+- **Uninstall tunnel service:** `sudo cloudflared service uninstall`

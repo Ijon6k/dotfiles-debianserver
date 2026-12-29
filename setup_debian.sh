@@ -136,6 +136,15 @@ if ! command -v tailscale >/dev/null 2>&1; then
 fi
 sudo systemctl enable --now tailscaled
 
+# Cloudflared (via official Cloudflare APT repo so it stays updated via apt)
+echo -e "  -> Installing Cloudflared..."
+if ! command -v cloudflared >/dev/null 2>&1; then
+    sudo mkdir -p --mode=0755 /usr/share/keyrings
+    curl -fsSL https://pkg.cloudflare.com/cloudflare-public-v2.gpg | sudo tee /usr/share/keyrings/cloudflare-public-v2.gpg >/dev/null
+    echo 'deb [signed-by=/usr/share/keyrings/cloudflare-public-v2.gpg] https://pkg.cloudflare.com/cloudflared any main' | sudo tee /etc/apt/sources.list.d/cloudflared.list >/dev/null
+    sudo apt-get update && sudo apt-get install -y cloudflared
+fi
+
 # Step 8: Laptop Server Optimizations (Lid Close Ignore, Anti-Sleep, Debloat & RAM/SSD)
 echo -e "\n${YELLOW}[8/11] Applying Laptop Server Optimizations & DietPi-style Debloat...${NC}"
 sudo mkdir -p /etc/systemd/logind.conf.d
@@ -241,6 +250,7 @@ cd "$HOME/dotfiles"
 stow -R zsh tmux fastfetch
 
 # Step 11: Post-Installation Health Check & Verification
+export PATH="$HOME/.local/bin:$PATH"
 echo -e "\n${YELLOW}[11/11] Running post-installation verification check...${NC}"
 echo -e "${CYAN}============================================================${NC}"
 echo -e "${CYAN} System Health Check & Verification${NC}"
@@ -319,6 +329,8 @@ check_cmd "Docker CLI" "docker"
 check_service "Docker Daemon" "docker.service"
 check_cmd "Podman Engine" "podman"
 check_service "Tailscale Daemon" "tailscaled"
+check_cmd "Cloudflared CLI" "cloudflared"
+check_service "EarlyOOM Daemon" "earlyoom"
 check_cmd "Lazydocker TUI" "lazydocker" "version"
 check_service "Cockpit Socket" "cockpit.socket"
 check_port "Cockpit Web Console" "9090"
