@@ -74,7 +74,15 @@ usermod -aG sudo <USER>
 
 ## 1. One-Click Install
 
-Once logged in via SSH as your regular user (`<USER>`), run:
+If `curl` or `sudo` is not installed yet, run Section **0.C** as `root` (`su -`) first, then **log out and log back in** so the `sudo` group takes effect:
+
+```bash
+apt update && apt install -y sudo curl openssh-server
+usermod -aG sudo <USER>
+exit
+```
+
+Once logged back in via SSH as your regular user (`<USER>`), run:
 
 ```bash
 curl -sL https://raw.githubusercontent.com/Ijon6k/dotfiles-debianserver/main/setup_debian.sh | bash
